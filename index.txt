@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Photo Studio - 4-in-1 Free Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- AI Background Removal Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/dist/bundle.js"></script>
+
+    <!-- ⬇️ AAPKA ADSTERRA SCRIPT (Fixed Placement) -->
+    <script type='text/javascript' src='https://pl28475747.effectivegatecpm.com/14/41/0a/14410ad50f66d293bde7b63c4276e4f9.js'></script>
+
+    <style>
+        .gradient-bg { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); }
+        .tab-btn.active { border-bottom: 4px solid #4f46e5; color: #4f46e5; font-weight: 800; }
+        .drop-zone { border: 2px dashed #cbd5e0; transition: 0.3s; cursor: pointer; }
+        .drop-zone.active { border-color: #4f46e5; background: #f5f3ff; }
+        #main-canvas { max-width: 100%; height: auto; border-radius: 12px; display: none; margin: 20px auto; border: 1px solid #ddd; }
+        .loader { border-top-color: #4f46e5; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-slate-50 text-gray-800">
+
+    <header class="gradient-bg text-white py-10 text-center shadow-lg">
+        <h1 class="text-3xl font-black mb-1">AI PHOTO STUDIO</h1>
+        <p class="text-sm opacity-90 font-medium text-uppercase">Convert, Compress, Resize & Remove BG</p>
+    </header>
+
+    <main class="max-w-4xl mx-auto -mt-8 p-4">
+        
+        <!-- Tabs -->
+        <div class="bg-white rounded-t-2xl shadow flex border-b overflow-x-auto">
+            <button onclick="setTool('converter')" id="btn-converter" class="tab-btn flex-1 py-4 px-4 font-bold active whitespace-nowrap">Converter</button>
+            <button onclick="setTool('compressor')" id="btn-compressor" class="tab-btn flex-1 py-4 px-4 font-bold whitespace-nowrap">Compressor</button>
+            <button onclick="setTool('resizer')" id="btn-resizer" class="tab-btn flex-1 py-4 px-4 font-bold whitespace-nowrap">Resizer</button>
+            <button onclick="setTool('bgremover')" id="btn-bgremover" class="tab-btn flex-1 py-4 px-4 font-bold whitespace-nowrap text-indigo-600">AI BG Remover</button>
+        </div>
+
+        <div class="bg-white rounded-b-2xl shadow-xl p-6 md:p-8">
+            
+            <!-- Upload Area -->
+            <div id="drop-area" class="drop-zone rounded-xl p-10 text-center mb-6 bg-gray-50">
+                <input type="file" id="file-input" class="hidden" accept="image/*">
+                <div id="prompt-text">
+                    <i class="fas fa-cloud-upload-alt text-5xl text-indigo-400 mb-4"></i>
+                    <h3 class="text-xl font-bold">Upload Your Image</h3>
+                    <p class="text-gray-400 text-sm">Tap here to select a photo</p>
+                </div>
+                <div id="file-ready" class="hidden">
+                    <p class="text-green-600 font-bold" id="ready-filename"></p>
+                    <span class="text-xs text-indigo-400 underline font-bold uppercase">Change Image</span>
+                </div>
+            </div>
+
+            <!-- Settings -->
+            <div class="mb-8 p-4 border rounded-xl bg-slate-50">
+                <div id="opt-converter">
+                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Target Format</label>
+                    <select id="target-format" class="w-full p-3 border rounded-lg bg-white">
+                        <option value="image/jpeg">JPG</option>
+                        <option value="image/png">PNG</option>
+                        <option value="image/webp">WEBP</option>
+                        <option value="image/bmp">BMP</option>
+                    </select>
+                </div>
+                <div id="opt-compressor" class="hidden">
+                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Quality</label>
+                    <select id="comp-level" class="w-full p-3 border rounded-lg bg-white">
+                        <option value="0.7">Balanced</option>
+                        <option value="0.4">Small Size</option>
+                        <option value="0.1">Minimum Quality</option>
+                    </select>
+                </div>
+                <div id="opt-resizer" class="hidden">
+                    <div class="grid grid-cols-2 gap-4">
+                        <input type="number" id="res-w" placeholder="Width (px)" class="p-3 border rounded-lg">
+                        <input type="number" id="res-h" placeholder="Height (px)" class="p-3 border rounded-lg">
+                    </div>
+                </div>
+                <div id="opt-bgremover" class="hidden text-center text-indigo-700 font-bold p-2 italic">
+                    <i class="fas fa-magic mr-2"></i> AI will remove background instantly...
+                </div>
+            </div>
+
+            <!-- Main Button -->
+            <button id="process-btn" class="w-full bg-indigo-600 text-white font-black py-5 rounded-xl text-xl shadow-lg flex justify-center items-center">
+                <span id="btn-text">Convert & Process</span>
+                <div id="loader" class="loader border-4 border-white h-6 w-6 ml-3 hidden"></div>
+            </button>
+
+            <!-- Result Section -->
+            <div id="result-section" class="mt-10 hidden text-center border-t pt-8">
+                <canvas id="main-canvas"></canvas>
+                
+                <!-- Ad Placeholder (Hook for Adsterra) -->
+                <div class="my-6 min-h-[50px] flex items-center justify-center bg-gray-50 border border-dashed rounded text-xs text-gray-400">
+                    ADVERTISEMENT WILL SHOW ON CLICK
+                </div>
+
+                <button id="download-trigger" class="w-full bg-green-600 text-white font-bold py-5 rounded-full text-lg shadow-xl flex items-center justify-center uppercase tracking-wider">
+                    <i class="fas fa-download mr-2"></i> Download Image
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let selectedTool = 'converter';
+        let imgObj = null;
+        let imgFile = null;
+
+        function setTool(tool) {
+            selectedTool = tool;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('btn-' + tool).classList.add('active');
+            ['converter', 'compressor', 'resizer', 'bgremover'].forEach(t => {
+                document.getElementById('opt-' + t).classList.add('hidden');
+            });
+            document.getElementById('opt-' + tool).classList.remove('hidden');
+            document.getElementById('result-section').classList.add('hidden');
+        }
+
+        const fileInput = document.getElementById('file-input');
+        document.getElementById('drop-area').onclick = () => fileInput.click();
+        
+        fileInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                imgFile = file;
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    imgObj = new Image();
+                    imgObj.onload = () => {
+                        document.getElementById('prompt-text').classList.add('hidden');
+                        document.getElementById('file-ready').classList.remove('hidden');
+                        document.getElementById('ready-filename').innerText = file.name;
+                    };
+                    imgObj.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+
+        document.getElementById('process-btn').onclick = async () => {
+            if (!imgObj) return alert("Select photo!");
+            
+            const canvas = document.getElementById('main-canvas');
+            const ctx = canvas.getContext('2d');
+            const loader = document.getElementById('loader');
+            const btnText = document.getElementById('btn-text');
+
+            loader.classList.remove('hidden');
+            btnText.innerText = "AI Processing...";
+
+            try {
+                if (selectedTool === 'bgremover') {
+                    // ⬇️ FIXED BACKGROUND REMOVAL LOGIC
+                    const config = {
+                        publicPath: 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/dist/'
+                    };
+                    const blob = await imglyBackgroundRemoval.removeBackground(imgFile, config);
+                    const url = URL.createObjectURL(blob);
+                    
+                    const tempImg = new Image();
+                    tempImg.onload = () => {
+                        canvas.width = tempImg.width;
+                        canvas.height = tempImg.height;
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(tempImg, 0, 0);
+                        setupDownload(url, "bg_removed.png");
+                    };
+                    tempImg.src = url;
+                } else {
+                    let w = imgObj.width;
+                    let h = imgObj.height;
+                    if (selectedTool === 'resizer') {
+                        w = parseInt(document.getElementById('res-w').value) || w;
+                        h = parseInt(document.getElementById('res-h').value) || h;
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+
+                    const format = selectedTool === 'converter' ? document.getElementById('target-format').value : 'image/jpeg';
+                    const quality = selectedTool === 'compressor' ? parseFloat(document.getElementById('comp-level').value) : 0.9;
+
+                    if (format === 'image/jpeg') {
+                        ctx.fillStyle = "#FFFFFF";
+                        ctx.fillRect(0, 0, w, h);
+                    }
+                    ctx.drawImage(imgObj, 0, 0, w, h);
+
+                    canvas.toBlob((blob) => {
+                        const url = URL.createObjectURL(blob);
+                        setupDownload(url, `converted_image.${format.split('/')[1]}`);
+                    }, format, quality);
+                }
+            } catch (err) {
+                alert("AI model is loading or Error: " + err.message);
+            } finally {
+                loader.classList.add('hidden');
+                btnText.innerText = "Process Image";
+            }
+        };
+
+        function setupDownload(url, filename) {
+            const dlTrigger = document.getElementById('download-trigger');
+            document.getElementById('result-section').classList.remove('hidden');
+            document.getElementById('main-canvas').style.display = "block";
+            
+            // ⬇️ ADSTERRA ADS TRIGGER ON CLICK
+            dlTrigger.onclick = () => {
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            };
+
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
